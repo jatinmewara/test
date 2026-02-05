@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Admin Dashboard | Multi-Filter</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body { 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+            background: #f8fafc; 
+            overflow-x: hidden;
+        }
+
+        .sticky-header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: #f8fafc;
+            transition: all 0.3s ease;
+        }
+
+        .scrolled {
+            background: rgba(255, 255, 255, 0.8) !important;
+            backdrop-filter: blur(15px);
+            border-bottom: 1px solid rgba(0,0,0,0.05);
+            padding-bottom: 12px !important;
+        }
+
+        /* Animations */
+        .card-pop {
+            animation: cardPop 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+            opacity: 0;
+        }
+        @keyframes cardPop {
+            from { opacity: 0; transform: scale(0.95) translateY(20px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        .filter-btn.active {
+            background-color: #0f172a;
+            color: white;
+            box-shadow: 0 10px 15px -3px rgba(15, 23, 42, 0.2);
+        }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+    </style>
+</head>
+<body class="pb-20">
+
+    <div id="header" class="sticky-header px-6 pt-8 pb-6">
+        <div class="max-w-xl mx-auto space-y-5">
+            <div class="relative group">
+                <div class="absolute inset-y-0 left-5 flex items-center pointer-events-none">
+                    <i data-lucide="search" class="w-5 h-5 text-slate-400 group-focus-within:text-indigo-500 transition-colors"></i>
+                </div>
+                <input 
+                    type="text" 
+                    id="searchInput"
+                    onkeyup="applyFilters()"
+                    placeholder="Search name or UTR..." 
+                    class="w-full bg-white border border-slate-200 py-4 pl-14 pr-6 rounded-[2rem] text-sm font-bold focus:outline-none focus:ring-4 focus:ring-indigo-500/10 transition-all shadow-sm"
+                >
+            </div>
+
+            <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+                <button onclick="setFilter('all', this)" class="filter-btn active shrink-0 px-6 py-2.5 rounded-full text-[11px] font-black uppercase tracking-widest bg-white border border-slate-100 transition-all">All</button>
+                <button onclick="setFilter('pending', this)" class="filter-btn shrink-0 px-6 py-2.5 rounded-full text-[11px] font-black uppercase tracking-widest bg-white border border-slate-100 transition-all">Pending</button>
+                <button onclick="setFilter('approved', this)" class="filter-btn shrink-0 px-6 py-2.5 rounded-full text-[11px] font-black uppercase tracking-widest bg-white border border-slate-100 transition-all">Approved</button>
+                <button onclick="setFilter('rejected', this)" class="filter-btn shrink-0 px-6 py-2.5 rounded-full text-[11px] font-black uppercase tracking-widest bg-white border border-slate-100 transition-all">Rejected</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="px-6 max-w-xl mx-auto mb-4">
+        <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest" id="resultCount">Showing all orders</p>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 px-6 max-w-[1400px] mx-auto" id="mainFeed">
+        </div>
+
+    <script>
+        const ordersData = [
+            { id: '701', user: '@rahul_gaming', service: 'Instagram Followers', brand: 'instagram', color: 'purple', amt: '450', utr: '88112233', status: 'pending' },
+            { id: '702', user: 'VlogWithPriya', service: 'YouTube Views', brand: 'youtube', color: 'red', amt: '1,250', utr: '99008877', status: 'approved' },
+            { id: '703', user: 'CryptoSignal', service: 'Telegram Members', brand: 'send', color: 'sky', amt: '2,900', utr: '44556677', status: 'pending' },
+            { id: '704', user: '@shop_india', service: 'X Retweets', brand: 'twitter', color: 'slate', amt: '120', utr: '12345678', status: 'rejected' },
+            { id: '705', user: 'MusicLover', service: 'Spotify Plays', brand: 'music', color: 'emerald', amt: '800', utr: '55443322', status: 'pending' }
+        ];
+
+        let currentFilter = 'all';
+
+        function setFilter(status, el) {
+            currentFilter = status;
+            document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+            el.classList.add('active');
+            applyFilters();
+        }
+
+        function applyFilters() {
+            const query = document.getElementById('searchInput').value.toLowerCase();
+            const feed = document.getElementById('mainFeed');
+            
+            const filtered = ordersData.filter(o => {
+                const matchesSearch = o.user.toLowerCase().includes(query) || o.utr.includes(query);
+                const matchesFilter = currentFilter === 'all' || o.status === currentFilter;
+                return matchesSearch && matchesFilter;
+            });
+
+            document.getElementById('resultCount').innerText = `Found ${filtered.length} Orders`;
+            render(filtered);
+        }
+
+        function render(data) {
+            const feed = document.getElementById('mainFeed');
+            
+            if (data.length === 0) {
+                feed.innerHTML = `<div class="col-span-full py-20 text-center text-slate-300 font-bold uppercase text-xs">No orders found</div>`;
+                return;
+            }
+
+            feed.innerHTML = data.map((order, index) => `
+                <div class="card-pop bg-white p-6 rounded-[2.5rem] border border-slate-100 shadow-sm" style="animation-delay: ${index * 0.05}s">
+                    <div class="flex justify-between items-start mb-6">
+                        <div class="flex items-center gap-4">
+                            <div class="w-12 h-12 bg-${order.color}-50 text-${order.color}-600 rounded-2xl flex items-center justify-center">
+                                <i data-lucide="${order.brand}" class="w-6 h-6"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-sm font-black text-slate-900 tracking-tight">${order.user}</h3>
+                                <p class="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">${order.service}</p>
+                            </div>
+                        </div>
+                        <p class="text-sm font-black text-slate-900">₹${order.amt}</p>
+                    </div>
+
+                    <div class="bg-slate-50 p-4 rounded-2xl mb-6">
+                        <span class="text-[8px] font-black text-slate-400 uppercase tracking-widest block mb-1">UTR ID</span>
+                        <span class="text-[12px] font-mono font-bold text-slate-700">${order.utr}</span>
+                    </div>
+
+                    <div id="btn-group-${order.id}">
+                        ${order.status === 'pending' ? `
+                            <div class="flex gap-2">
+                                <button onclick="updateStatus('${order.id}', 'rejected')" class="flex-1 py-3.5 text-rose-500 text-[10px] font-black uppercase tracking-widest hover:bg-rose-50 rounded-2xl transition-all">Reject</button>
+                                <button onclick="updateStatus('${order.id}', 'approved')" class="flex-[2] bg-slate-900 text-white rounded-2xl py-3.5 text-[10px] font-black uppercase tracking-widest active:scale-95 transition-all">Approve</button>
+                            </div>
+                        ` : `
+                            <div class="flex items-center justify-center gap-2 py-3.5 w-full rounded-2xl ${order.status === 'approved' ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600'}">
+                                <i data-lucide="${order.status === 'approved' ? 'check-circle-2' : 'x-circle'}" class="w-4 h-4"></i>
+                                <span class="text-[10px] font-black uppercase tracking-widest">${order.status}</span>
+                            </div>
+                        `}
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function updateStatus(id, newStat) {
+            const order = ordersData.find(o => o.id === id);
+            if(order) {
+                order.status = newStat;
+                applyFilters();
+            }
+        }
+
+        window.addEventListener('scroll', () => {
+            const header = document.getElementById('header');
+            if (window.scrollY > 20) header.classList.add('scrolled');
+            else header.classList.remove('scrolled');
+        });
+
+        // First Render
+        applyFilters();
+    </script>
+</body>
+</html>

@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AeronnPay Marketplace</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        :root { --primary-grad: linear-gradient(135deg, #6366f1 0%, #a855f7 100%); }
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background: #f8fafc; color: #1e293b; -webkit-tap-highlight-color: transparent; }
+
+        @media (min-width: 768px) {
+            .service-card:hover { transform: translateY(-10px); box-shadow: 0 20px 40px rgba(99, 102, 241, 0.1); }
+        }
+
+        @media (max-width: 767px) {
+            body { background: #ffffff; }
+            .content-wrapper { padding-bottom: 120px !important; padding-top: 10px !important; }
+            header h1 { font-size: 1.5rem !important; }
+            #serviceGrid { grid-template-columns: repeat(2, 1fr) !important; gap: 12px !important; }
+            .service-card { padding: 1.25rem !important; border-radius: 1.5rem !important; background: #f9fafb !important; }
+            
+            .mobile-action-bar {
+                position: fixed; bottom: 0; left: 0; right: 0;
+                background: white; padding: 16px 20px;
+                box-shadow: 0 -10px 30px rgba(0,0,0,0.08);
+                display: flex !important; align-items: center; justify-content: space-between;
+                z-index: 1000; border-top-left-radius: 24px; border-top-right-radius: 24px;
+            }
+            .desktop-launch-btn { display: none !important; }
+            .glass-container { border: none !important; box-shadow: none !important; padding: 1rem 0 !important; background: transparent !important; }
+        }
+
+        .service-card { transition: all 0.3s ease; border: 2px solid transparent; cursor: pointer; }
+        .service-card.selected { border-color: #6366f1; background: #f5f3ff !important; transform: scale(0.95); }
+        .text-gradient { background: var(--primary-grad); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+
+        #toast-container { position: fixed; top: 20px; right: 20px; z-index: 9999; pointer-events: none; }
+        .toast { pointer-events: auto; animation: toastSlideIn 0.3s ease forwards; min-width: 280px; }
+        @keyframes toastSlideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        .toast.fade-out { animation: toastFadeOut 0.3s ease forwards; }
+        @keyframes toastFadeOut { to { transform: translateY(-20px); opacity: 0; } }
+
+        /* Payment Modal Styling */
+        #paymentModal { display: none; background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(10px); }
+        #paymentModal.active { display: flex; }
+        .qr-frame { border: 3px solid #6366f1; border-radius: 24px; padding: 10px; background: white; min-width: 212px; min-height: 212px; display: flex; align-items: center; justify-content: center; position: relative; }
+
+        /* --- FLASH LOADER ANIMATION --- */
+        .flesh-loader {
+            width: 192px;
+            height: 192px;
+            background: #f1f5f9;
+            border-radius: 12px;
+            position: relative;
+            overflow: hidden;
+        }
+        .flesh-loader::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: -150%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.8), transparent);
+            animation: flash 1.2s infinite ease-in-out;
+        }
+        @keyframes flash {
+            0% { left: -150%; }
+            100% { left: 150%; }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="toast-container"></div>
+
+    <div id="paymentModal" class="fixed inset-0 z-[3000] items-center justify-center p-4">
+        <div class="bg-white w-full max-w-[380px] rounded-[3rem] overflow-hidden shadow-2xl border border-slate-100">
+            <div class="p-6 text-center space-y-2 border-b border-slate-50">
+                <div class="flex justify-center mb-1">
+                    <img src="https://i.ibb.co/LhqZz1N/aeronpay-logo.png" alt="AeronPay" class="h-8"> </div>
+            </div>
+
+            <div class="p-6 text-center space-y-6">
+                <div class="qr-frame inline-block mx-auto shadow-inner">
+                    <div id="qrLoader" class="flesh-loader"></div>
+                    <img id="qrImage" src="" alt="QR" class="w-48 h-48 rounded-xl" style="display: none;">
+                </div>
+
+                <div class="flex flex-col items-center">
+                    <p class="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Payable Amount</p>
+                    <div class="bg-slate-900 text-white px-6 py-2 rounded-full text-lg font-black tracking-tight" id="modalAmount">₹0</div>
+                </div>
+
+                <div class="flex justify-center gap-4 hover:grayscale-0 transition-all">
+                    <img src="PhonePe.svg" class="h-3">
+                    <img src="Google_Pay.svg" class="h-3">
+                    <img src="Paytm.svg" class="h-3">
+                    <img src="Amazon_Pay.svg" class="h-3">
+                    <img src="UPI.svg" class="h-3">
+                </div>
+
+                <div class="pt-4 border-t border-slate-100 space-y-3">
+                    <div class="relative">
+                        <input type="text" id="utrInput" maxlength="12" placeholder="Enter 12 Digit UTR Number" class="w-full p-4 bg-slate-50 rounded-2xl text-center text-xs font-black outline-none border-2 border-slate-100 focus:border-indigo-500 transition-all">
+                    </div>
+                    <div class="flex gap-3">
+                        <button onclick="closeModal()" class="flex-1 py-4 bg-slate-100 text-slate-500 rounded-2xl font-black uppercase text-[10px] tracking-widest">Cancel</button>
+                        <button onclick="verifyAndOrder()" class="flex-[2] py-4 bg-indigo-600 text-white rounded-2xl font-black uppercase text-[10px] tracking-widest shadow-lg shadow-indigo-100">Verify & Launch</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="content-wrapper max-w-7xl mx-auto px-5 md:px-10 py-10">
+        <header class="flex justify-between items-center mb-8">
+            <div data-aos="fade-right">
+                <h1 class="text-4xl font-black text-slate-900 tracking-tighter">Growth <span class="text-gradient">Hub</span></h1>
+                <p class="text-[9px] font-bold text-slate-400 uppercase tracking-[0.3em]">Premium Digital Marketing</p>
+            </div>
+        </header>
+
+        <div class="flex gap-3 overflow-x-auto no-scrollbar mb-8">
+            <button onclick="filterSvc('all')" class="whitespace-nowrap px-6 py-2.5 bg-slate-900 text-white rounded-full text-[10px] font-bold uppercase tracking-widest">All</button>
+            <button onclick="filterSvc('social')" class="whitespace-nowrap px-6 py-2.5 bg-white border border-slate-200 text-slate-500 rounded-full text-[10px] font-bold uppercase tracking-widest">Social</button>
+            <button onclick="filterSvc('video')" class="whitespace-nowrap px-6 py-2.5 bg-white border border-slate-200 text-slate-500 rounded-full text-[10px] font-bold uppercase tracking-widest">Video/YT</button>
+            <button onclick="filterSvc('ads')" class="whitespace-nowrap px-6 py-2.5 bg-white border border-slate-200 text-slate-500 rounded-full text-[10px] font-bold uppercase tracking-widest">Ads/PPC</button>
+            <button onclick="filterSvc('seo')" class="whitespace-nowrap px-6 py-2.5 bg-white border border-slate-200 text-slate-500 rounded-full text-[10px] font-bold uppercase tracking-widest">SEO/Web</button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            <div class="lg:col-span-7 grid grid-cols-2 gap-4" id="serviceGrid">
+                <div data-cat="social" onclick="initSvc(this, 'Instagram', [{n:'Instagram Followers', r:0.50, u:'Followers'},{n:'Instagram Likes', r:0.20, u:'Likes'}])" class="service-card bg-white p-6 rounded-[2rem] shadow-sm flex flex-col items-center">
+                    <div class="w-10 h-10 bg-purple-50 text-purple-600 rounded-xl flex items-center justify-center mb-3"><i data-lucide="instagram"></i></div>
+                    <p class="text-[10px] font-black text-slate-800 uppercase text-center">Instagram</p>
+                    <p class="text-[8px] font-bold text-slate-400 mt-1">Starting ₹0.10</p>
+                </div>
+                <div data-cat="video" onclick="initSvc(this, 'YouTube', [{n:'YouTube Views', r:0.80, u:'Views'}])" class="service-card bg-white p-6 rounded-[2rem] shadow-sm flex flex-col items-center">
+                    <div class="w-10 h-10 bg-red-50 text-red-600 rounded-xl flex items-center justify-center mb-3"><i data-lucide="youtube"></i></div>
+                    <p class="text-[10px] font-black text-slate-800 uppercase text-center">YouTube</p>
+                    <p class="text-[8px] font-bold text-slate-400 mt-1">Starting ₹0.80</p>
+                </div>
+                <div data-cat="social" onclick="initSvc(this, 'Telegram', [{n:'Telegram Members', r:0.30, u:'Members'}])" class="service-card bg-white p-6 rounded-[2rem] shadow-sm flex flex-col items-center">
+                    <div class="w-10 h-10 bg-sky-50 text-sky-500 rounded-xl flex items-center justify-center mb-3"><i data-lucide="send"></i></div>
+                    <p class="text-[10px] font-black text-slate-800 uppercase text-center">Telegram</p>
+                    <p class="text-[8px] font-bold text-slate-400 mt-1">Starting ₹0.05</p>
+                </div>
+                <div data-cat="social" onclick="initSvc(this, 'Facebook', [{n:'FB Page Likes', r:0.60, u:'Likes'}])" class="service-card bg-white p-6 rounded-[2rem] shadow-sm flex flex-col items-center">
+                    <div class="w-10 h-10 bg-indigo-50 text-indigo-700 rounded-xl flex items-center justify-center mb-3"><i data-lucide="thumbs-up"></i></div>
+                    <p class="text-[10px] font-black text-slate-800 uppercase text-center">Facebook</p>
+                    <p class="text-[8px] font-bold text-slate-400 mt-1">Starting ₹0.30</p>
+                </div>
+
+                <div data-cat="social" onclick="initSvc(this, 'Twitter', [{n:'Twitter Followers', r:0.90, u:'Followers'},{n:'Retweets', r:0.40, u:'Retweets'}])" class="service-card bg-white p-6 rounded-[2rem] shadow-sm flex flex-col items-center">
+                    <div class="w-10 h-10 bg-slate-100 text-slate-900 rounded-xl flex items-center justify-center mb-3"><i data-lucide="twitter"></i></div>
+                    <p class="text-[10px] font-black text-slate-800 uppercase text-center">Twitter / X</p>
+                    <p class="text-[8px] font-bold text-slate-400 mt-1">Starting ₹0.40</p>
+                </div>
+                <div data-cat="social" onclick="initSvc(this, 'LinkedIn', [{n:'LinkedIn Connections', r:1.50, u:'Connections'},{n:'Post Shares', r:0.80, u:'Shares'}])" class="service-card bg-white p-6 rounded-[2rem] shadow-sm flex flex-col items-center">
+                    <div class="w-10 h-10 bg-blue-50 text-blue-700 rounded-xl flex items-center justify-center mb-3"><i data-lucide="linkedin"></i></div>
+                    <p class="text-[10px] font-black text-slate-800 uppercase text-center">LinkedIn</p>
+                    <p class="text-[8px] font-bold text-slate-400 mt-1">Starting ₹0.80</p>
+                </div>
+                <div data-cat="video" onclick="initSvc(this, 'Spotify', [{n:'Track Plays', r:0.40, u:'Plays'},{n:'Artist Followers', r:0.60, u:'Followers'}])" class="service-card bg-white p-6 rounded-[2rem] shadow-sm flex flex-col items-center">
+                    <div class="w-10 h-10 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center mb-3"><i data-lucide="music"></i></div>
+                    <p class="text-[10px] font-black text-slate-800 uppercase text-center">Spotify</p>
+                    <p class="text-[8px] font-bold text-slate-400 mt-1">Starting ₹0.40</p>
+                </div>
+                <div data-cat="seo" onclick="initSvc(this, 'Website Traffic', [{n:'High Quality Traffic', r:0.15, u:'Visits'},{n:'Organic Search Traffic', r:0.25, u:'Visits'}])" class="service-card bg-white p-6 rounded-[2rem] shadow-sm flex flex-col items-center">
+                    <div class="w-10 h-10 bg-orange-50 text-orange-600 rounded-xl flex items-center justify-center mb-3"><i data-lucide="globe"></i></div>
+                    <p class="text-[10px] font-black text-slate-800 uppercase text-center">Web Traffic</p>
+                    <p class="text-[8px] font-bold text-slate-400 mt-1">Starting ₹0.15</p>
+                </div>
+            </div>
+
+            <div class="lg:col-span-5">
+                <div class="glass-container rounded-[3rem] p-8 shadow-2xl shadow-indigo-100 space-y-6">
+                    <div class="hidden md:block">
+                        <span id="activeUnitLabel" class="text-[10px] font-black text-indigo-500 uppercase tracking-widest">Order Details</span>
+                        <h2 id="activeSvcName" class="text-2xl font-black text-slate-800 tracking-tight">Select a Brand</h2>
+                    </div>
+
+                    <div class="space-y-4">
+                        <div id="subServiceContainer" class="hidden">
+                            <label class="text-[9px] font-extrabold text-slate-400 uppercase ml-1">Select Service Type</label>
+                            <select id="subServiceSelect" onchange="updateSubService()" class="w-full mt-1 p-4 bg-slate-100/50 rounded-2xl text-sm font-bold border-none outline-none appearance-none ring-offset-2 focus:ring-2 ring-indigo-200">
+                            </select>
+                        </div>
+                        <input type="text" id="targetLink" placeholder="Target URL / Username" class="w-full p-4 bg-slate-100/50 rounded-2xl text-sm font-bold border-none outline-none focus:ring-2 ring-indigo-200">
+                        <div class="grid grid-cols-2 gap-4">
+                            <input type="number" id="budgetInput" oninput="calc()" placeholder="Budget ₹" class="w-full p-4 bg-slate-100/50 rounded-2xl text-sm font-black border-none outline-none">
+                            <div id="outputDisplay" class="w-full p-4 bg-slate-900 text-white rounded-2xl text-[10px] font-black flex items-center justify-center text-center">Output: 0</div>
+                        </div>
+                        <div class="space-y-3">
+                            <div class="relative flex items-center">
+                                <input type="text" id="couponInput" placeholder="Promo Code" class="w-full p-4 pr-24 bg-indigo-50 text-xs font-black rounded-2xl border-none outline-none uppercase">
+                                <button onclick="applyCoupon()" class="absolute right-2 px-4 py-2 bg-indigo-600 text-white rounded-xl text-[9px] font-black">Apply</button>
+                            </div>
+                            <div class="flex gap-2 overflow-x-auto no-scrollbar py-1">
+                                <div onclick="setCoupon('AERONN20')" class="shrink-0 px-3 py-2 bg-white border border-dashed border-indigo-200 rounded-xl cursor-pointer hover:bg-indigo-50">
+                                    <p class="text-[9px] font-black text-indigo-600">AERONN20 (20% OFF)</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-slate-50 p-5 rounded-3xl space-y-2">
+                            <div class="flex justify-between text-[10px] font-bold text-slate-400"><span>Subtotal:</span><span id="billSubtotal">₹0</span></div>
+                            <div class="flex justify-between text-[10px] font-bold text-emerald-500"><span>Discount:</span><span id="billDiscount">-₹0</span></div>
+                            <div class="flex justify-between text-sm font-black text-slate-900 border-t pt-2"><span>Total Payable:</span><span id="billFinal">₹0</span></div>
+                        </div>
+                    </div>
+                    <button onclick="openPaymentModal()" class="desktop-launch-btn w-full py-5 bg-indigo-600 text-white rounded-3xl font-black uppercase tracking-widest text-[11px] shadow-lg shadow-indigo-100">Launch Campaign</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-12 space-y-6">
+            <h3 class="text-xl font-black text-slate-900 tracking-tight flex items-center gap-2"><i data-lucide="receipt-text" class="text-indigo-600"></i> Transaction History</h3>
+            <div id="queryHistory" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="col-span-full py-16 text-center bg-slate-50 rounded-[3rem] border-2 border-dashed border-slate-200">
+                    <p class="text-xs text-slate-400 font-bold uppercase tracking-widest">No recent orders found</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="mobile-action-bar md:hidden hidden">
+        <div>
+            <p class="text-[9px] font-bold text-slate-400 uppercase tracking-tighter">Payable</p>
+            <p id="mobileTotal" class="text-xl font-black text-slate-900">₹0</p>
+        </div>
+        <button onclick="openPaymentModal()" class="px-8 py-4 bg-indigo-600 text-white rounded-2xl font-black uppercase text-[10px] tracking-widest shadow-lg shadow-indigo-200">Launch Now</button>
+    </div>
+
+    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+    <script>
+        AOS.init({ duration: 800 });
+        lucide.createIcons();
+
+        let currentRate = 0; let currentUnit = ""; let currentName = ""; let discPercent = 0;
+        let selectedSubServices = [];
+
+        function showToast(message, type = 'error') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bgColor = type === 'success' ? 'bg-emerald-500' : 'bg-rose-500';
+            toast.className = `toast flex items-center gap-3 p-4 mb-3 rounded-2xl shadow-xl text-white font-bold text-sm ${bgColor}`;
+            toast.innerText = message;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+
+        function initSvc(el, brandName, subServices) {
+            document.querySelectorAll('.service-card').forEach(c => c.classList.remove('selected'));
+            el.classList.add('selected');
+            document.getElementById('activeSvcName').innerText = brandName;
+            document.getElementById('subServiceContainer').classList.remove('hidden');
+            selectedSubServices = subServices;
+            const select = document.getElementById('subServiceSelect');
+            select.innerHTML = subServices.map((s, idx) => `<option value="${idx}">${s.n} (₹${s.r})</option>`).join('');
+            updateSubService();
+        }
+
+        function updateSubService() {
+            const idx = document.getElementById('subServiceSelect').value;
+            const service = selectedSubServices[idx];
+            currentName = service.n; currentRate = service.r; currentUnit = service.u;
+            calc();
+        }
+
+        function setCoupon(code) { document.getElementById('couponInput').value = code; applyCoupon(); }
+
+        function applyCoupon() {
+            const code = document.getElementById('couponInput').value.toUpperCase();
+            if(code === 'AERONN20') { discPercent = 0.20; showToast("20% Discount!", "success"); }
+            else { discPercent = 0; showToast("Invalid Coupon"); }
+            calc();
+        }
+
+        function calc() {
+            const budget = parseFloat(document.getElementById('budgetInput').value) || 0;
+            const discount = budget * discPercent;
+            const final = budget - discount;
+            const qty = Math.floor(final / (currentRate || 1));
+            document.getElementById('billSubtotal').innerText = '₹' + budget.toFixed(2);
+            document.getElementById('billDiscount').innerText = '-₹' + discount.toFixed(2);
+            document.getElementById('billFinal').innerText = '₹' + final.toFixed(2);
+            document.getElementById('mobileTotal').innerText = '₹' + final.toFixed(2);
+            document.getElementById('outputDisplay').innerText = `Output: ${qty.toLocaleString()} ${currentUnit}`;
+            
+            // Mobile bar show logic
+            if(budget > 0) {
+                document.querySelector('.mobile-action-bar').classList.remove('hidden');
+            }
+        }
+
+        function filterSvc(cat) {
+            const cards = document.querySelectorAll('[data-cat]');
+            cards.forEach(c => c.style.display = (cat === 'all' || c.getAttribute('data-cat') === cat) ? 'flex' : 'none');
+        }
+
+        // --- PAYMENT MODAL WITH FLASH LOADER LOGIC ---
+        function openPaymentModal() {
+            const budget = document.getElementById('budgetInput').value;
+            const target = document.getElementById('targetLink').value;
+            if(!currentName || !target || !budget) { showToast("Complete all details!"); return; }
+
+            const amt = document.getElementById('billFinal').innerText;
+            document.getElementById('modalAmount').innerText = amt;
+            
+            // Show Modal
+            document.getElementById('paymentModal').classList.add('active');
+            
+            // Show Loader, Hide Image
+            const loader = document.getElementById('qrLoader');
+            const qrImg = document.getElementById('qrImage');
+            loader.style.display = 'block';
+            qrImg.style.display = 'none';
+
+            const upi = `upi://pay?pa=jatinmewara@aeronpay&pn=JATIN%20MEWARA&am=${amt.replace('₹','')}&cu=INR`;
+            const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(upi)}`;
+            
+            // Start Loading Image in background
+            qrImg.src = qrUrl;
+
+            // Switch from loader to QR after 1.5 seconds (Simulating Generation)
+            setTimeout(() => {
+                loader.style.display = 'none';
+                qrImg.style.display = 'block';
+            }, 1500);
+        }
+
+        function closeModal() { document.getElementById('paymentModal').classList.remove('active'); }
+
+        function verifyAndOrder() {
+            const utr = document.getElementById('utrInput').value;
+            if(utr.length < 8) { showToast("Enter a valid 12 Digit UTR Number!"); return; }
+            
+            closeModal();
+            const history = document.getElementById('queryHistory');
+            if(history.innerHTML.includes("No recent orders")) history.innerHTML = "";
+
+            const historyCard = `
+                <div class="bg-white p-6 rounded-[2.5rem] border border-slate-100 shadow-sm overflow-hidden relative group">
+                    <div class="flex justify-between items-start mb-4">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center animate-spin"><i data-lucide="refresh-cw"></i></div>
+                            <div>
+                                <p class="text-[11px] font-black text-slate-900 uppercase tracking-tight">${currentName}</p>
+                                <p class="text-[9px] font-bold text-indigo-500 tracking-tighter">UTR: ${utr}</p>
+                            </div>
+                        </div>
+                        <div class="text-right"><span class="px-3 py-1 bg-amber-50 text-amber-600 text-[8px] font-black rounded-full uppercase tracking-widest">Processing</span></div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 pt-4 border-t border-slate-50">
+                        <div><p class="text-[8px] font-bold text-slate-400 uppercase">Paid</p><p class="text-[11px] font-black text-slate-700">${document.getElementById('billFinal').innerText}</p></div>
+                        <div class="text-right"><p class="text-[8px] font-bold text-slate-400 uppercase">Target</p><p class="text-[9px] font-bold text-slate-900 truncate">${document.getElementById('targetLink').value}</p></div>
+                    </div>
+                </div>`;
+            
+            history.insertAdjacentHTML('afterbegin', historyCard);
+            lucide.createIcons();
+            confetti({ particleCount: 150 });
+            showToast("Campaign Launched! Verifying UTR...", "success");
+
+            // Reset Fields
+            document.getElementById('budgetInput').value = ""; 
+            document.getElementById('targetLink').value = ""; 
+            document.getElementById('couponInput').value = ""; 
+            document.getElementById('utrInput').value = "";
+            discPercent = 0; calc();
+        }
+    </script>
+</body>
+</html>

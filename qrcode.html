@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Professional Editor</title>
+    <link rel="stylesheet" href="https://cdn.ckeditor.com/ckeditor5/43.0.0/ckeditor5.css">
+    <style>
+        :root {
+            --bg-color: #f4f7f9;
+            --card-bg: #ffffff;
+            --shadow: 0 10px 25px rgba(0,0,0,0.05);
+            --border-radius: 12px;
+        }
+        body { 
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; 
+            margin: 0; 
+            padding: 40px 20px;
+            background-color: var(--bg-color); 
+            color: #333;
+        }
+        .main-container { 
+            max-width: 100%; 
+            margin: 0 auto;
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+        }
+        .editor-header { margin-bottom: 20px; }
+        .editor-header h1 { font-size: 1.5rem; font-weight: 600; margin: 0; color: #1a1a1b; }
+        
+        /* Editor Customization */
+        .ck-editor__editable_inline { min-height: 450px; padding: 0 30px !important; }
+        .ck.ck-editor__main>.ck-editor__editable { border-bottom-left-radius: var(--border-radius) !important; border-bottom-right-radius: var(--border-radius) !important; border-color: #dee2e6; }
+        .ck.ck-toolbar { border-top-left-radius: var(--border-radius) !important; border-top-right-radius: var(--border-radius) !important; border-color: #dee2e6; background: #fafafa; }
+        
+        /* Clean UI: Remove Branding */
+        .ck-powered-by { display: none !important; }
+    </style>
+</head>
+<body>
+
+<div class="main-container">
+    <div class="editor-header">
+        <h1>Content</h1>
+    </div>
+    <div id="editor"></div>
+</div>
+
+<script type="importmap">
+    {
+        "imports": {
+            "ckeditor5": "https://cdn.ckeditor.com/ckeditor5/43.0.0/ckeditor5.js",
+            "ckeditor5/": "https://cdn.ckeditor.com/ckeditor5/43.0.0/"
+        }
+    }
+</script>
+
+<script type="module">
+    import {
+        ClassicEditor, Essentials, Paragraph, Bold, Italic, Underline, Strikethrough, Subscript, Superscript, Code,
+        Heading, Font, Alignment, List, ListProperties, TodoList, Link, AutoLink,
+        Image, ImageToolbar, ImageCaption, ImageStyle, ImageUpload, ImageResize, ImageInsert,
+        Table, TableToolbar, TableProperties, TableCellProperties, MediaEmbed, CodeBlock, HtmlEmbed,
+        Highlight, HorizontalLine, SpecialCharacters, SpecialCharactersEssentials, BlockQuote, Indent, IndentBlock,
+        Base64UploadAdapter, RemoveFormat
+    } from 'ckeditor5';
+
+    const editorConfig = {
+        plugins: [
+            Essentials, Paragraph, Bold, Italic, Underline, Strikethrough, Subscript, Superscript, Code,
+            Heading, Font, Alignment, List, ListProperties, TodoList, Link, AutoLink,
+            Image, ImageToolbar, ImageCaption, ImageStyle, ImageUpload, ImageResize, ImageInsert,
+            Table, TableToolbar, TableProperties, TableCellProperties, MediaEmbed, CodeBlock, HtmlEmbed,
+            Highlight, HorizontalLine, SpecialCharacters, SpecialCharactersEssentials, BlockQuote, Indent, IndentBlock,
+            Base64UploadAdapter, RemoveFormat
+        ],
+        toolbar: {
+            items: [
+                'undo', 'redo', '|', 'heading', '|', 'fontSize', 'fontFamily', 'fontColor', 'highlight', '|',
+                'bold', 'italic', 'underline', 'code', 'removeFormat', '|',
+                'alignment', 'bulletedList', 'numberedList', 'todoList', '|',
+                'link', 'insertImage', 'insertTable', 'codeBlock', '|', 'blockQuote', 'horizontalLine'
+            ],
+            shouldNotGroupWhenFull: false 
+        },
+        placeholder: 'Start writing your masterpiece...',
+        licenseKey: 'GPL'
+    };
+
+    ClassicEditor.create(document.querySelector('#editor'), editorConfig)
+        .then(editor => { window.editor = editor; })
+        .catch(error => { console.error(error); });
+</script>
+</body>
+</html>
